@@ -21,11 +21,22 @@ CREATE OR REPLACE PROCEDURE add_software (
    p_download_url IN VARCHAR2,
    p_icon_url IN VARCHAR2
 ) AS
+   CURSOR c_existing_software IS
+      SELECT id FROM software WHERE developer_id = p_developer_id AND name = p_name;
+   v_software c_existing_software%ROWTYPE;
 BEGIN
-  INSERT INTO software (id, developer_id, name, description, version, price, download_url, icon_url)
-  VALUES (software_seq.NEXTVAL, p_developer_id, p_name, p_description, p_version, p_price, p_download_url, p_icon_url);
+   OPEN c_existing_software;
+   FETCH c_existing_software INTO v_software;
+   IF c_existing_software%FOUND THEN
+      RAISE_APPLICATION_ERROR(-20002, 'Software with this name already exists for this developer');
+   END IF;
+   CLOSE c_existing_software;
+
+   INSERT INTO software (id, developer_id, name, description, version, price, download_url, icon_url)
+   VALUES (software_seq.NEXTVAL, p_developer_id, p_name, p_description, p_version, p_price, p_download_url, p_icon_url);
 END;
 /
+
 
 -- Procedure to create a new license key for a software product
 CREATE OR REPLACE PROCEDURE create_license_key (
